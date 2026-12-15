@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   useGetGameAnalysisQuery,
   useAnalyzeMatchupMutation,
@@ -12,7 +12,6 @@ import {
 import { TimelineChart } from './TimelineChart';
 import { PlayerAnalysisDisplay } from './PlayerAnalysisDisplay';
 import { DEFAULT_PLAYER_COLORS } from './timelineConstants';
-import { getFlagUrl } from './civFlags';
 
 const formatDuration = (seconds: number): string => {
   if (!seconds) return 'N/A';
@@ -147,10 +146,6 @@ export const GameOverviewPage: React.FC = () => {
       }
       return next;
     });
-  };
-
-  const handleShowAll = () => {
-    setHiddenPlayerKeys(new Set());
   };
 
   const hasTimelineData = players.some((p) => p.dataPoints && p.dataPoints.length > 0);
@@ -392,174 +387,6 @@ export const GameOverviewPage: React.FC = () => {
               <div style={{ fontSize: '1.1em', fontWeight: 600, color: '#f8fafc' }}>
                 {players.length} {players.length === 1 ? 'Player' : 'Players'}
               </div>
-            </div>
-          </div>
-
-          {/* Players Roster Card */}
-          <div
-            style={{
-              backgroundColor: '#1e293b',
-              borderRadius: '8px',
-              padding: '18px 20px',
-              marginBottom: '24px',
-              border: '1px solid #334155',
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                flexWrap: 'wrap',
-                marginBottom: '14px',
-                gap: '8px',
-              }}
-            >
-              <div>
-                <h3 style={{ margin: 0, fontSize: '1.1em', color: '#f8fafc' }}>
-                  Players &amp; Civilizations
-                </h3>
-                <div style={{ fontSize: '0.8em', color: '#94a3b8', marginTop: '2px' }}>
-                  Click a player card or chart legend above to toggle their visibility on the charts
-                </div>
-              </div>
-
-              {hiddenPlayerKeys.size > 0 && (
-                <button
-                  type="button"
-                  onClick={handleShowAll}
-                  style={{
-                    padding: '4px 10px',
-                    backgroundColor: '#334155',
-                    color: '#93c5fd',
-                    border: '1px solid #475569',
-                    borderRadius: '5px',
-                    cursor: 'pointer',
-                    fontSize: '0.8em',
-                    fontWeight: 500,
-                  }}
-                >
-                  Show All Players ({players.length})
-                </button>
-              )}
-            </div>
-
-            <div className="roster-grid">
-              {players.map((player, idx) => {
-                const color = DEFAULT_PLAYER_COLORS[idx % DEFAULT_PLAYER_COLORS.length];
-                const playerKey = getPlayerKey(player, idx);
-                const isHidden = hiddenPlayerKeys.has(playerKey);
-                const flagUrl = getFlagUrl(player.civilization ?? undefined);
-                const isWin = player.result?.toLowerCase() === 'win';
-                const isLoss = player.result?.toLowerCase() === 'loss';
-
-                return (
-                  <div
-                    key={playerKey}
-                    onClick={() => handleTogglePlayer(playerKey)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      backgroundColor: isHidden ? 'rgba(15, 23, 42, 0.45)' : '#0f172a',
-                      borderRadius: '6px',
-                      padding: '10px 14px',
-                      border: `1px solid ${isHidden ? '#334155' : `${color}55`}`,
-                      borderLeft: `4px solid ${isHidden ? '#475569' : color}`,
-                      cursor: 'pointer',
-                      opacity: isHidden ? 0.55 : 1,
-                      transition: 'all 0.15s ease',
-                      userSelect: 'none',
-                    }}
-                    title={`Click to ${isHidden ? 'show' : 'hide'} ${player.name || `Player ${idx + 1}`} on timeline charts`}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                      <img
-                        src={flagUrl}
-                        alt={player.civilization || 'Civ'}
-                        title={player.civilization ?? undefined}
-                        style={{
-                          width: '22px',
-                          height: '22px',
-                          objectFit: 'cover',
-                          borderRadius: '3px',
-                          flexShrink: 0,
-                          filter: isHidden ? 'grayscale(80%)' : 'none',
-                        }}
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).style.display = 'none';
-                        }}
-                      />
-                      <div style={{ minWidth: 0 }}>
-                        <div
-                          style={{
-                            fontWeight: 600,
-                            fontSize: '0.95em',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                            textDecoration: isHidden ? 'line-through' : 'none',
-                          }}
-                        >
-                          {player.profileId ? (
-                            <Link
-                              to={`/player/${player.profileId}`}
-                              onClick={(e) => e.stopPropagation()}
-                              style={{ color: isHidden ? '#94a3b8' : '#f8fafc', textDecoration: 'none' }}
-                              onMouseEnter={(e) => (e.currentTarget.style.textDecoration = 'underline')}
-                              onMouseLeave={(e) => (e.currentTarget.style.textDecoration = 'none')}
-                            >
-                              {player.name || `Player ${idx + 1}`}
-                            </Link>
-                          ) : (
-                            <span style={{ color: isHidden ? '#94a3b8' : '#f8fafc' }}>
-                              {player.name || `Player ${idx + 1}`}
-                            </span>
-                          )}
-                        </div>
-                        <div style={{ fontSize: '0.8em', color: '#94a3b8', textTransform: 'capitalize' }}>
-                          {player.civilization || 'Unknown Civ'}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
-                      {player.apm !== undefined && player.apm !== null && (
-                        <span
-                          style={{
-                            padding: '2px 8px',
-                            borderRadius: '4px',
-                            fontSize: '0.75em',
-                            fontWeight: 600,
-                            backgroundColor: '#0284c722',
-                            border: '1px solid #0284c755',
-                            color: '#38bdf8',
-                          }}
-                          title="Actions Per Minute (APM)"
-                        >
-                          {player.apm} APM
-                        </span>
-                      )}
-
-                      {player.result && (
-                        <span
-                          style={{
-                            padding: '2px 8px',
-                            borderRadius: '4px',
-                            fontSize: '0.75em',
-                            fontWeight: 600,
-                            backgroundColor: isWin ? '#166534' : isLoss ? '#991b1b' : '#334155',
-                            color: isWin ? '#bbf7d0' : isLoss ? '#fecaca' : '#cbd5e1',
-                            textTransform: 'uppercase',
-                          }}
-                        >
-                          {player.result}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
             </div>
           </div>
 

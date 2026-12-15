@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   type PlayerMatchupResult,
   type PlayerSummary,
@@ -55,7 +56,7 @@ export const PlayerAnalysisDisplay: React.FC<PlayerAnalysisDisplayProps> = ({
   subtitle = 'Aggregated strategic metrics across analyzed player matches',
   onClose,
 }) => {
-  const [selectedPlayerKey, setSelectedPlayerKey] = useState<string>('all');
+  const [deselectedKeys, setDeselectedKeys] = useState<Set<string>>(new Set());
 
   if (!results || results.length === 0) {
     return null;
@@ -64,10 +65,42 @@ export const PlayerAnalysisDisplay: React.FC<PlayerAnalysisDisplayProps> = ({
   const getPlayerKey = (p: PlayerMatchupResult, idx: number) =>
     p.profileId ? `${p.profileId}` : `${p.gamerName || idx}`;
 
-  const displayedResults =
-    selectedPlayerKey === 'all'
-      ? results
-      : results.filter((p, idx) => getPlayerKey(p, idx) === selectedPlayerKey);
+  const isPlayerSelected = (key: string) => !deselectedKeys.has(key);
+
+  const isAllSelected = deselectedKeys.size === 0;
+
+  const handleSelectAll = () => {
+    setDeselectedKeys(new Set());
+  };
+
+  const handleTogglePlayer = (key: string) => {
+    setDeselectedKeys((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        if (next.size + 1 >= results.length) {
+          return new Set();
+        }
+        next.add(key);
+      }
+      return next;
+    });
+  };
+
+  const getPlayerColor = (p: PlayerMatchupResult, idx: number) => {
+    const key = getPlayerKey(p, idx);
+    return (
+      playerColors[key] ||
+      (p.profileId ? playerColors[String(p.profileId)] : undefined) ||
+      (p.gamerName ? playerColors[p.gamerName] : undefined) ||
+      '#38bdf8'
+    );
+  };
+
+  const displayedResults = results.filter((p, idx) =>
+    isPlayerSelected(getPlayerKey(p, idx))
+  );
 
   return (
     <section
@@ -166,16 +199,18 @@ export const PlayerAnalysisDisplay: React.FC<PlayerAnalysisDisplayProps> = ({
             overflowX: 'auto',
             paddingBottom: '12px',
             marginBottom: '16px',
+            flexWrap: 'wrap',
           }}
         >
           <button
-            onClick={() => setSelectedPlayerKey('all')}
+            type="button"
+            onClick={handleSelectAll}
             style={{
               padding: '6px 14px',
               borderRadius: '8px',
-              border: selectedPlayerKey === 'all' ? '1px solid #38bdf8' : '1px solid #334155',
-              backgroundColor: selectedPlayerKey === 'all' ? '#0369a1' : '#1e293b',
-              color: selectedPlayerKey === 'all' ? '#ffffff' : '#94a3b8',
+              border: isAllSelected ? '1px solid #38bdf8' : '1px solid #334155',
+              backgroundColor: isAllSelected ? '#0369a1' : '#1e293b',
+              color: isAllSelected ? '#ffffff' : '#94a3b8',
               cursor: 'pointer',
               fontSize: '0.85em',
               fontWeight: 500,
@@ -190,20 +225,21 @@ export const PlayerAnalysisDisplay: React.FC<PlayerAnalysisDisplayProps> = ({
 
           {results.map((player, idx) => {
             const key = getPlayerKey(player, idx);
-            const isSelected = selectedPlayerKey === key;
+            const isSelected = isPlayerSelected(key);
             const flagUrl = getFlagUrl(player.civilization);
-            const color = playerColors[key] || '#38bdf8';
+            const color = getPlayerColor(player, idx);
 
             return (
               <button
                 key={key}
-                onClick={() => setSelectedPlayerKey(key)}
+                type="button"
+                onClick={() => handleTogglePlayer(key)}
                 style={{
                   padding: '6px 14px',
                   borderRadius: '8px',
                   border: isSelected ? `1px solid ${color}` : '1px solid #334155',
                   backgroundColor: isSelected ? '#1e293b' : '#0f172a',
-                  color: isSelected ? '#ffffff' : '#94a3b8',
+                  color: isSelected ? '#ffffff' : '#64748b',
                   cursor: 'pointer',
                   fontSize: '0.85em',
                   fontWeight: 500,
@@ -211,15 +247,18 @@ export const PlayerAnalysisDisplay: React.FC<PlayerAnalysisDisplayProps> = ({
                   alignItems: 'center',
                   gap: '8px',
                   boxShadow: isSelected ? `0 0 8px ${color}33` : 'none',
+                  opacity: isSelected ? 1 : 0.6,
                   transition: 'all 0.15s ease',
+                  textDecoration: isSelected ? 'none' : 'line-through',
                 }}
+                title={`Click to ${isSelected ? 'hide' : 'show'} ${player.gamerName || `Player ${idx + 1}`}`}
               >
                 <div
                   style={{
                     width: '8px',
                     height: '8px',
                     borderRadius: '50%',
-                    backgroundColor: color,
+                    backgroundColor: isSelected ? color : '#475569',
                   }}
                 />
                 {flagUrl && (
@@ -231,6 +270,7 @@ export const PlayerAnalysisDisplay: React.FC<PlayerAnalysisDisplayProps> = ({
                       height: '12px',
                       objectFit: 'cover',
                       borderRadius: '2px',
+                      filter: isSelected ? 'none' : 'grayscale(100%)',
                     }}
                   />
                 )}
@@ -242,33 +282,64 @@ export const PlayerAnalysisDisplay: React.FC<PlayerAnalysisDisplayProps> = ({
       )}
 
       {/* Players Cards Grid / List */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns:
-            displayedResults.length === 1
-              ? '1fr'
-              : 'repeat(auto-fit, minmax(min(100%, 540px), 1fr))',
-          gap: '20px',
-        }}
-      >
-        {displayedResults.map((player, idx) => {
-          const key = getPlayerKey(player, idx);
-          const color = playerColors[key] || '#38bdf8';
-          const flagUrl = getFlagUrl(player.civilization);
-          const summary = player.summary;
+      {displayedResults.length === 0 ? (
+        <div
+          style={{
+            padding: '28px',
+            textAlign: 'center',
+            backgroundColor: '#1e293b',
+            borderRadius: '8px',
+            border: '1px dashed #475569',
+            color: '#94a3b8',
+          }}
+        >
+          <div style={{ marginBottom: '10px' }}>No players selected for analysis.</div>
+          <button
+            type="button"
+            onClick={handleSelectAll}
+            style={{
+              padding: '6px 14px',
+              backgroundColor: '#2563eb',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: '6px',
+              cursor: 'pointer',
+              fontWeight: 500,
+              fontSize: '0.85em',
+            }}
+          >
+            Show All Players
+          </button>
+        </div>
+      ) : (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns:
+              displayedResults.length === 1
+                ? '1fr'
+                : 'repeat(auto-fit, minmax(min(100%, 540px), 1fr))',
+            gap: '20px',
+          }}
+        >
+          {displayedResults.map((player, idx) => {
+            const key = getPlayerKey(player, idx);
+            const color = getPlayerColor(player, idx);
+            const flagUrl = getFlagUrl(player.civilization);
+            const summary = player.summary;
 
-          return (
-            <PlayerCard
-              key={key}
-              player={player}
-              summary={summary}
-              color={color}
-              flagUrl={flagUrl}
-            />
-          );
-        })}
-      </div>
+            return (
+              <PlayerCard
+                key={key}
+                player={player}
+                summary={summary}
+                color={color}
+                flagUrl={flagUrl}
+              />
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 };
@@ -324,10 +395,27 @@ const PlayerCard: React.FC<PlayerCardProps> = ({ player, summary, color, flagUrl
             />
           )}
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '1.1em', fontWeight: 600, color: '#f8fafc' }}>
-                {player.gamerName}
-              </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              {player.profileId ? (
+                <Link
+                  to={`/player/${player.profileId}`}
+                  style={{
+                    fontSize: '1.1em',
+                    fontWeight: 600,
+                    color: '#f8fafc',
+                    textDecoration: 'none',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.textDecoration = 'underline')}
+                  onMouseLeave={(e) => (e.currentTarget.style.textDecoration = 'none')}
+                  title={`View profile for ${player.gamerName || 'Player'}`}
+                >
+                  {player.gamerName || `Player #${player.profileId}`}
+                </Link>
+              ) : (
+                <span style={{ fontSize: '1.1em', fontWeight: 600, color: '#f8fafc' }}>
+                  {player.gamerName || 'Unknown Player'}
+                </span>
+              )}
               {player.profileId && (
                 <a
                   href={`https://aoe4world.com/players/${player.profileId}`}
