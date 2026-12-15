@@ -2,7 +2,6 @@ import React, { useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { Leaderboard, useGetGameInfoQuery } from './aoe4OppApi';
 import { GameDisplay } from './GameDisplay';
-import { PlayerComparison } from './PlayerComparison';
 import { getFlagUrl, formatCivName } from './civFlags';
 
 export const PlayerResultsPage: React.FC = () => {
@@ -176,16 +175,6 @@ export const PlayerResultsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Compare Players Section */}
-      {playerId !== null && !isNaN(playerId) && (
-        <PlayerComparison
-          key={playerId}
-          currentPlayerId={playerId}
-          currentGamerName={gamertag}
-          currentCivilization={currentPlayer?.civilization}
-          defaultLeaderboard={leaderboard || Leaderboard.RM_SOLO}
-        />
-      )}
 
       <h2>Game Results</h2>
 

@@ -16,6 +16,7 @@ const CIV_ALIASES: Record<string, string[]> = {
   'sengoku-daimyo': ['sengoku_daimyo'],
   'order-of-the-dragon': ['order_of_the_dragon'],
   'zhu-xi-s-legacy': ['zhu_xis_legacy', 'zhu_xi_s_legacy'],
+  'jin-dynasty': ['jin_dynasty', 'jin'],
 };
 
 export const formatCivName = (civ?: string): string => {
@@ -39,6 +40,7 @@ export const DEFAULT_CIVILIZATIONS = [
   'house_of_lancaster',
   'japanese',
   'jeanne_darc',
+  'jin_dynasty',
   'knights_templar',
   'macedonian_dynasty',
   'malians',
